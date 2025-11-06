@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 数据库
+  db:
+    image: 018559536544.dkr.ecr.cn-north-1.amazonaws.com.cn/fuluo/postgres:latest-amd64
+    container_name: excalidraw-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: excalidraw
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - excalidraw-network
+
+  # Next.js 应用 + WebSocket 服务器
+  app:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    image: 018559536544.dkr.ecr.cn-north-1.amazonaws.com.cn/excalidraw:latest
+    container_name: excalidraw-app
+    restart: unless-stopped
+    ports:
+      - "1105:3000"  # Next.js 应用端口
+      - "1106:1234"  # WebSocket 服务器端口
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/excalidraw
+      - WS_PORT=1234
+      - WS_URL=ws://excalidrawws.kloud.cn
+      - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-ws://excalidrawws.kloud.cn}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-https://excalidraw.kloud.cn}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-change-this-secret-in-production}
+      - NODE_ENV=production
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - excalidraw-network
+    volumes:
+      # 可选：挂载 .env.local 文件（如果需要在容器外管理环境变量）
+      - ./.env.local:/app/.env.local:ro
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  excalidraw-network:
+    driver: bridge
+

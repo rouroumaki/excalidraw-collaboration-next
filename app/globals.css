@@ -24,3 +24,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 调整 Excalidraw UI 整体缩放（其 UI 使用 rem 单位） */
+.excalidraw-root {
+  font-size: 14px; /* 调小图标与工具栏尺寸；如需更小可改为 12px */
+}
+
+@media (min-width: 768px) {
+  .excalidraw-root {
+    font-size: 15px;
+  }
+}
